@@ -23,6 +23,14 @@ export const sources = {
     title: 'Zhang et al. (2025), U.S. outbreak study',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12345154/',
   },
+  duhanStudy: {
+    title: 'Duhan et al. (2026), U.S. aMPV genomic surveillance',
+    url: 'https://doi.org/10.3389/fcimb.2026.1882507',
+  },
+  selimStudy: {
+    title: 'Selim et al. (2026), U.S. aMPV outbreak surveillance',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/41739611/',
+  },
   boehringer: {
     title: 'Boehringer Ingelheim, January 2025',
     url: 'https://animalhealth.boehringer-ingelheim.com/articles/poultry-avian-metapneumovirus-vaccines-usda-authorizes-importation',

@@ -8,6 +8,15 @@ export const formatMoney = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2,
 }).format;
 
+const exampleDosing = { birds: '2500', vial: '1000', perBird: '1' };
+const exampleEconomic = {
+  birds: '2500', revenue: '20', mortality: '5', production: '10', cost: '0.50', avoided: '20',
+};
+
+function matchesExample<T extends Record<string, string>>(inputs: T, example: T) {
+  return Object.keys(example).every((key) => inputs[key] === example[key]);
+}
+
 export function numericField(value: string, min: number, max: number, whole = false) {
   const number = Number(value);
   return value.trim() && Number.isFinite(number) && number >= min && number <= max && (!whole || Number.isSafeInteger(number))
@@ -25,7 +34,7 @@ export function saveTextFile(contents: string, name: string, mime: string) {
 }
 
 export function useTrackerTools() {
-  const [dosing, setDosing] = useState({ birds: '', vial: '', perBird: '' });
+  const [dosing, setDosing] = useState(exampleDosing);
   const birds = numericField(dosing.birds, 1, 10_000_000, true);
   const vial = numericField(dosing.vial, 1, 1_000_000, true);
   const perBird = numericField(dosing.perBird, 1, 100, true);
@@ -43,9 +52,7 @@ export function useTrackerTools() {
         ? 'Above selected range'
         : 'Within selected range';
 
-  const [economic, setEconomic] = useState({
-    birds: '', revenue: '', mortality: '', production: '', cost: '', avoided: '',
-  });
+  const [economic, setEconomic] = useState(exampleEconomic);
   const flock = numericField(economic.birds, 1, 10_000_000, true);
   const revenue = numericField(economic.revenue, 0, 100_000);
   const mortality = numericField(economic.mortality, 0, 100);
@@ -70,9 +77,9 @@ export function useTrackerTools() {
   }
 
   return {
-    dosing, setDosing, doses, vials,
+    dosing, setDosing, doses, vials, dosingIsExample: matchesExample(dosing, exampleDosing),
     cold, setCold, temperatureStatus,
-    economic, setEconomic, losses, vaccination, totalLoss, net,
+    economic, setEconomic, losses, vaccination, totalLoss, net, economicIsExample: matchesExample(economic, exampleEconomic),
     confirmed, toggleCheck, openChecks: biosecurityChecks.length - confirmed.length,
   };
 }

@@ -1,6 +1,7 @@
 import { sources } from './data';
 
 export const tabs = [
+  { id: 'home', label: 'Home' },
   { id: 'catalog', label: 'Vaccines & Matrix' },
   { id: 'compare', label: 'Compare Efficacy' },
   { id: 'dosing', label: 'Dosing Calculator' },
@@ -9,6 +10,7 @@ export const tabs = [
   { id: 'regulatory', label: 'Regulatory & Protocols' },
   { id: 'disease', label: 'Disease Intelligence' },
   { id: 'outbreaks', label: 'Outbreak Locations & Timeline' },
+  { id: 'publications', label: 'U.S. Outbreak Publications' },
   { id: 'economics', label: 'Economic Impact' },
   { id: 'biosecurity', label: 'Biosecurity Risk' },
 ] as const;

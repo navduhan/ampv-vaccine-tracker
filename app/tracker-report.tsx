@@ -60,10 +60,10 @@ export function TrackerReport({ records, tools }: { records: VaccineRecord[]; to
         </section>}
         {selected.includes('dosing') && <section><h3>Dosing Calculator</h3><p>{tools.vials === null || tools.doses === null
           ? 'Enter your flock and label inputs in the calculator to include a vial estimate.'
-          : `${formatNumber(tools.doses)} planned doses · ${formatNumber(tools.vials)} whole vials`}</p></section>}
+          : `${tools.dosingIsExample ? 'Example inputs · ' : ''}${formatNumber(tools.doses)} planned doses · ${formatNumber(tools.vials)} whole vials`}</p></section>}
         {selected.includes('economics') && <section><h3>Economic Impact</h3><p>{tools.totalLoss === null
           ? 'Complete the flock scenario inputs to include an estimate.'
-          : `Estimated direct loss ${formatMoney(tools.totalLoss)}${tools.net === null ? '' : ` · Estimated net savings ${formatMoney(tools.net)}`}`}</p></section>}
+          : `${tools.economicIsExample ? 'Example inputs · ' : ''}Estimated direct loss ${formatMoney(tools.totalLoss)}${tools.net === null ? '' : ` · Estimated net savings ${formatMoney(tools.net)}`}`}</p></section>}
         {selected.includes('biosecurity') && <section><h3>Biosecurity Risk</h3>
           <ul>{biosecurityChecks.map((check, index) => <li key={check}>{check} · {tools.confirmed.includes(index) ? 'Confirmed' : 'To review'}</li>)}</ul>
         </section>}

@@ -1,8 +1,8 @@
 # aMPV Vaccine Tracker
 
-A ten-tab public-source dashboard for avian metapneumovirus (aMPV) in poultry. The catalog provides product cards, a comparison matrix and CSV export. The other tabs cover efficacy, vial inventory, cold-chain checks, diagnostics, regulations, subtype background and serology, historical detections, economic scenarios and biosecurity. Print a report with up to six sections or export a scheduled appointment as an iCalendar file.
+A public-source dashboard for avian metapneumovirus (aMPV) in poultry. The home page includes an interactive virus schematic and historical U.S. state reports. The catalog provides product cards, a comparison matrix and CSV export. The other tabs cover efficacy, vial inventory, cold-chain checks, diagnostics, regulations, subtype background and serology, historical detections, economic scenarios, biosecurity and U.S. outbreak publications. Print a report with up to six sections or export a scheduled appointment as an iCalendar file.
 
-The dashboard uses system fonts. Calculator inputs, reports and calendar entries are processed in the browser.
+The dashboard uses system fonts. Calculator inputs, reports and calendar entries are processed in the browser. Dosing and economics open with editable example inputs.
 
 ## Local development
 

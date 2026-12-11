@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { evidence, sources } from './data';
 import {
   biosecurityChecks, coldChainChecks, diagnosticBriefs, efficacyBriefs, permitChecklist,
-  references, regulatoryMilestones, stateTiles, subtypeBriefs, timeline, timelineFilters,
+  references, regulatoryMilestones, subtypeBriefs, timeline, timelineFilters,
   type Brief, type Reference, type TimelineFilter,
 } from './dashboard-data';
+import { OutbreakMap } from './outbreak-map';
 import { formatMoney, formatNumber, numericField, saveTextFile, type TrackerTools } from './tracker-tools';
 
 export function ExternalLink({ source }: { source: Reference }) {
@@ -24,17 +25,17 @@ function BriefCards({ items }: { items: Brief[] }) {
 
 export function ViewHeading({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return <div className="section-header"><div>
-    <h2 id={`${id}-heading`} tabIndex={-1}>{title}</h2>
+    <h1 id={`${id}-heading`} tabIndex={-1}>{title}</h1>
     <p>{children}</p>
   </div></div>;
 }
 
-function NumberField({ label, value, onChange, min = 0, max, step = 1 }: {
-  label: string; value: string; onChange: (value: string) => void; min?: number; max?: number; step?: number;
+function NumberField({ label, value, onChange, min = 0, max, step = 1, placeholder }: {
+  label: string; value: string; onChange: (value: string) => void; min?: number; max?: number; step?: number; placeholder?: string;
 }) {
   return <label className="form-field">
     <span>{label}</span>
-    <input type="number" min={min} max={max} step={step} value={value} onChange={(event) => onChange(event.target.value)} />
+    <input type="number" min={min} max={max} step={step} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} />
   </label>;
 }
 
@@ -52,14 +53,14 @@ export function EfficacyEvidence() {
 export function DosingPanel({ tools }: { tools: TrackerTools }) {
   const { dosing, setDosing, doses, vials } = tools;
   return <>
-    <ViewHeading id="dosing" title="Dosing Calculator">Estimate how many vials to order for a plan you already have.</ViewHeading>
+    <ViewHeading id="dosing" title="Dosing Calculator">Estimate how many vials to order. Replace the example values with your flock size and approved plan.</ViewHeading>
     <div className="feature-stack">
       <div className="tool-card">
         <h3>Vial requirement</h3>
         <div className="tool-fields">
-          <NumberField label="Birds in the flock" value={dosing.birds} min={1} max={10000000} onChange={(birds) => setDosing({ ...dosing, birds })} />
-          <NumberField label="Labeled doses per vial" value={dosing.vial} min={1} max={1000000} onChange={(vial) => setDosing({ ...dosing, vial })} />
-          <NumberField label="Planned doses per bird" value={dosing.perBird} min={1} max={100} onChange={(perBird) => setDosing({ ...dosing, perBird })} />
+          <NumberField label="Birds in the flock" placeholder="e.g. 2500" value={dosing.birds} min={1} max={10000000} onChange={(birds) => setDosing({ ...dosing, birds })} />
+          <NumberField label="Labeled doses per vial" placeholder="e.g. 1000" value={dosing.vial} min={1} max={1000000} onChange={(vial) => setDosing({ ...dosing, vial })} />
+          <NumberField label="Planned doses per bird" placeholder="e.g. 1" value={dosing.perBird} min={1} max={100} onChange={(perBird) => setDosing({ ...dosing, perBird })} />
         </div>
         <dl className="metrics" aria-live="polite">
           <Metric label="Total doses" value={doses === null ? '—' : formatNumber(doses)} />
@@ -209,11 +210,9 @@ export function OutbreakPanel({ active }: { active: boolean }) {
   const [playing, setPlaying] = useState(false);
   const [showCounts, setShowCounts] = useState(false);
   const [selectedState, setSelectedState] = useState('');
-  const titleId = useId();
   const milestones = timeline.filter((entry) => filter === 'all' || entry.era === filter);
   const current = milestones[index];
   const reports = milestones.slice(0, index + 1).flatMap((entry) => entry.states ?? []);
-  const stateReports = reports.filter((report) => report.code === selectedState);
 
   useEffect(() => {
     if (!active || !playing) return;
@@ -249,21 +248,10 @@ export function OutbreakPanel({ active }: { active: boolean }) {
         <p>{current.description}</p>
         {current.source && <ExternalLink source={current.source} />}
       </article>
-      <div className="map-header"><h3 id={titleId}>U.S. state reports</h3>
+      <div className="map-header"><h3>U.S. state reports</h3>
         <label className="check-row"><input type="checkbox" checked={showCounts} onChange={(event) => setShowCounts(event.target.checked)} /> Show report counts</label>
       </div>
-      <div className="state-map" role="group" aria-labelledby={titleId}>{stateTiles.flat().map((code, tile) => {
-        if (!code) return <span className="map-space" key={tile} />;
-        const matching = reports.filter((report) => report.code === code);
-        if (matching.length === 0) return <span className="state-tile" key={code} aria-hidden="true">{code}</span>;
-        const { state, type } = matching[matching.length - 1];
-        return <button type="button" key={code} className={`state-tile map-${type}`} aria-pressed={selectedState === code}
-          aria-label={`${state}, ${matching.length} cited reports`} onClick={() => setSelectedState(code)}>{code}{showCounts && <small>{matching.length}</small>}</button>;
-      })}</div>
-      <div className="map-legend"><span className="map-A">Subtype A</span><span className="map-B">Subtype B</span><span className="map-C">Subtype C</span></div>
-      {stateReports.length > 0 && <div className="state-details" aria-live="polite"><h4>{stateReports[0].state}</h4>
-        <ul>{stateReports.map((report) => <li key={`${report.date}-${report.type}`}>{report.date} · Subtype {report.type}</li>)}</ul>
-      </div>}
+      <OutbreakMap reports={reports} selectedState={selectedState} onSelect={setSelectedState} showCounts={showCounts} />
       <p className="tool-note">The map shows selected state-level entries through the current timeline step. Counts refer to cited entries, and reporting coverage varies by state and period.</p>
       <ExternalLink source={references.stateReports} />
     </div>
@@ -281,7 +269,7 @@ export function EconomicPanel({ tools }: { tools: TrackerTools }) {
     { key: 'avoided', label: 'Share of loss assumed avoided (%)', max: 100, step: 0.1 },
   ] as const;
   return <>
-    <ViewHeading id="economics" title="Economic Impact">Estimate flock losses and compare them with vaccination costs under your assumptions.</ViewHeading>
+    <ViewHeading id="economics" title="Economic Impact">Estimate flock losses and compare them with vaccination costs. Replace the example inputs with your own assumptions.</ViewHeading>
     <div className="tool-card">
       <h3>Flock scenario</h3>
       <div className="tool-fields">{fields.map(({ key, ...field }) => <NumberField key={key} {...field}

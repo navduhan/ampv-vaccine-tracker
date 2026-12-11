@@ -13,6 +13,8 @@ import {
 } from './tracker-panels';
 import { saveTextFile, useTrackerTools } from './tracker-tools';
 import { TrackerReport } from './tracker-report';
+import { TrackerHome } from './tracker-home';
+import { TrackerPublications } from './tracker-publications';
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 const selectionLimit = 4;
@@ -27,7 +29,7 @@ function subscribeToHash(onChange: () => void) {
 
 function currentView(): View {
   const hash = window.location.hash.slice(1);
-  return hash === 'evidence' ? 'regulatory' : tabs.find((tab) => tab.id === hash)?.id ?? 'catalog';
+  return hash === 'evidence' ? 'regulatory' : tabs.find((tab) => tab.id === hash)?.id ?? 'home';
 }
 
 function focusSection(event: MouseEvent<HTMLAnchorElement>) {
@@ -107,7 +109,7 @@ function Comparison({ selected }: { selected: VaccineRecord[] }) {
 }
 
 export default function Home() {
-  const view = useSyncExternalStore(subscribeToHash, currentView, () => 'catalog' as const);
+  const view = useSyncExternalStore(subscribeToHash, currentView, () => 'home' as const);
   const [filters, setFilters] = useState(options);
   const [headerQuery, setHeaderQuery] = useState('');
   const [selection, setSelection] = useState<string[]>([]);
@@ -171,7 +173,7 @@ export default function Home() {
             <button type="submit" className="button outline">Search</button>
           </form>
           <div className="topbar-actions">
-            <a className="top-source" href="#sources" onClick={focusSection}>Sources <span aria-hidden="true">↘</span></a>
+            <a className="top-source" href={view === 'home' ? "#publications" : "#sources"} onClick={view === 'home' ? undefined : focusSection}>Sources <span aria-hidden="true">↘</span></a>
             <TrackerReport records={visibleRecords} tools={tools} />
           </div>
         </div>
@@ -184,22 +186,13 @@ export default function Home() {
           </a>)}
         </nav>
 
-        <section className="hero" aria-labelledby="page-title">
-          <Image className="hero-image" src={`${basePath}/assets/poultry.webp`} width={1320} height={880} alt="" fetchPriority="high" />
-          <div className="hero-content">
-            <p className="eyebrow hero-eyebrow">Avian metapneumovirus <span></span> U.S. poultry</p>
-            <h1 id="page-title">aMPV Vaccine<br />Tracker</h1>
-            <p className="hero-description">Explore reported vaccine imports, licensed products and experimental pathways for avian metapneumovirus.</p>
-            <p className="review-date">Sources checked <time dateTime="2026-12-11">December 11, 2026</time></p>
-          </div>
-        </section>
-
-        <div className="workspace">
+        <div className={`workspace${view === 'home' ? ' workspace-home' : ''}`}>
           <div>
+            <TrackerHome hidden={view !== 'home'} />
             <section id="catalog" aria-labelledby="catalog-heading" hidden={view !== 'catalog'}>
               <div className="section-header">
                 <div>
-                  <h2 id="catalog-heading" tabIndex={-1}>Vaccines &amp; Matrix</h2>
+                  <h1 id="catalog-heading" tabIndex={-1}>Vaccines &amp; Matrix</h1>
                   <p>Filter the records and select up to four to compare.</p>
                 </div>
                 <button className="button outline" type="button" disabled={!visibleRecords.length} onClick={() => downloadCsv(visibleRecords)}>
@@ -293,7 +286,7 @@ export default function Home() {
 
             <section id="compare" aria-labelledby="compare-heading" hidden={view !== 'compare'}>
               <div className="section-header">
-                <div><h2 id="compare-heading" tabIndex={-1}>Compare Efficacy</h2><p>Review product characteristics and the sources behind each record.</p></div>
+                <div><h1 id="compare-heading" tabIndex={-1}>Compare Efficacy</h1><p>Review product characteristics and the sources behind each record.</p></div>
                 <a className="button outline" href="#catalog">Edit selection</a>
               </div>
               <div className="catalog-panel"><Comparison selected={selectedRecords} /></div>
@@ -306,12 +299,13 @@ export default function Home() {
             <section id="regulatory" aria-labelledby="regulatory-heading" hidden={view !== 'regulatory'}><RegulatoryPanel /></section>
             <section id="disease" aria-labelledby="disease-heading" hidden={view !== 'disease'}><DiseasePanel /></section>
             <section id="outbreaks" aria-labelledby="outbreaks-heading" hidden={view !== 'outbreaks'}><OutbreakPanel active={view === 'outbreaks'} /></section>
+            <section id="publications" aria-labelledby="publications-heading" hidden={view !== 'publications'}><TrackerPublications /></section>
             <section id="economics" aria-labelledby="economics-heading" hidden={view !== 'economics'}><EconomicPanel tools={tools} /></section>
             <section id="biosecurity" aria-labelledby="biosecurity-heading" hidden={view !== 'biosecurity'}><BiosecurityPanel tools={tools} /></section>
 
           </div>
 
-          <aside aria-label="Catalog context" className="sidebar">
+          <aside aria-label="Catalog context" className="sidebar" hidden={view === 'home'}>
             <section className="side-card status-card">
               <p className="eyebrow">U.S. regulatory guidance</p>
               <h2>CVB Notice 24-10</h2>
