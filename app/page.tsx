@@ -154,16 +154,17 @@ export default function Home() {
             <Image src={`${basePath}/assets/favicon.svg`} alt="" width={34} height={34} />
             <span>aMPV <strong>Tracker</strong></span>
           </a>
-          <nav aria-label="Main navigation">
-            {tabs.map((tab) => <a key={tab.id} href={`#${tab.id}`} aria-current={view === tab.id ? 'page' : undefined}>
-              {tab.label}{tab.id === 'compare' && selection.length > 0 && <span className="nav-count">{selection.length}</span>}
-            </a>)}
-          </nav>
           <a className="top-source" href="#sources" onClick={focusSection}>Sources <span aria-hidden="true">↘</span></a>
         </div>
       </header>
 
-      <main className="shell" id="main" tabIndex={-1}>
+      <main className="shell dashboard" id="main" tabIndex={-1}>
+        <nav className="dashboard-nav" aria-label="Main navigation">
+          {tabs.map((tab) => <a key={tab.id} href={`#${tab.id}`} aria-current={view === tab.id ? 'page' : undefined}>
+            {tab.label}{tab.id === 'compare' && selection.length > 0 && <span className="nav-count">{selection.length}</span>}
+          </a>)}
+        </nav>
+
         <section className="hero" aria-labelledby="page-title">
           <Image className="hero-image" src={`${basePath}/assets/poultry.webp`} width={1320} height={880} alt="" fetchPriority="high" />
           <div className="hero-content">
