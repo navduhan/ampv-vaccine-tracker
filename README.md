@@ -1,6 +1,8 @@
 # aMPV Vaccine Tracker
 
-A searchable public-source catalog for avian metapneumovirus (aMPV) vaccines and U.S. regulatory pathways. Filter by subtype, poultry species or regulatory status, select up to four records for comparison, and export the filtered records with their sources.
+A ten-tab public-source dashboard for avian metapneumovirus (aMPV) in poultry. The catalog provides product cards, a comparison matrix and CSV export. The other tabs cover efficacy, vial inventory, cold-chain checks, diagnostics, regulations, subtype background and serology, historical detections, economic scenarios and biosecurity. Print a report with up to six sections or export a scheduled appointment as an iCalendar file.
+
+The dashboard uses system fonts. Calculator inputs, reports and calendar entries are processed in the browser.
 
 ## Local development
 
@@ -15,7 +17,7 @@ Open [the local tracker](http://localhost:3000). Run `npm run build` to produce 
 
 ## Maintain the catalog
 
-Edit the records and source links in [app/data.ts](app/data.ts). Record the date of the underlying evidence and explain any limits on the species or status of the product in its notes. Update the sources-checked date in [app/page.tsx](app/page.tsx) after reviewing the catalog. See the [initial source review](sources/2026-12-11.md).
+Edit vaccine records in [app/data.ts](app/data.ts) and other reference data in [app/dashboard-data.ts](app/dashboard-data.ts). Record the date of the underlying evidence and explain any limits on the species or status of the product in its notes. Update the sources-checked date in [app/page.tsx](app/page.tsx) after reviewing the catalog. See the [initial source review](sources/2026-12-11.md).
 
 ## Deploy
 

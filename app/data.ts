@@ -55,11 +55,19 @@ export const sources = {
     title: 'University of Georgia Poultry Diagnostic and Research Center',
     url: 'https://vet.uga.edu/diagnostic-service-labs/pdrc-diagnostic-services/avian-metapneumovirus/',
   },
+  hipraShs: {
+    title: 'HIPRA product page for HIPRAVIAR SHS',
+    url: 'https://www.hipra.com/en/animal-health/products/hipraviar-shs',
+  },
+  hipraShsLabel: {
+    title: 'Spain AEMPS product information for HIPRAVIAR SHS',
+    url: 'https://cimavet.aemps.es/cimavet/pdfs/es/ft/2238%20ESP/2238_ESP_ft.pdf',
+  },
 } as const;
 
 export type SourceId = keyof typeof sources;
 export type Subtype = 'A' | 'B' | 'Unspecified';
-export type VaccineStatus = 'import' | 'licensed' | 'experimental';
+export type VaccineStatus = 'import' | 'licensed' | 'experimental' | 'reference';
 type Species = 'Chickens' | 'Turkeys';
 
 export type VaccineRecord = {
@@ -79,6 +87,7 @@ export const statusLabels: Record<VaccineStatus, string> = {
   import: 'Reported U.S. import',
   licensed: 'USDA catalog listing',
   experimental: 'Experimental pathway',
+  reference: 'Overseas reference',
 };
 
 export const records: VaccineRecord[] = [
@@ -189,6 +198,18 @@ export const records: VaccineRecord[] = [
     referenceDate: 'January 13, 2026',
     note: 'APHIS describes an experimental pathway for inactivated autogenous vaccines. This entry summarizes the pathway. Eligibility and product terms are specific to the authorization.',
     sources: ['faq', 'notice'],
+  },
+  {
+    id: 'hipraviar-shs',
+    name: 'HIPRAVIAR SHS',
+    manufacturer: 'HIPRA',
+    subtype: 'Unspecified',
+    species: ['Chickens', 'Turkeys'],
+    status: 'reference',
+    formulation: 'Modified live',
+    referenceDate: 'Checked December 11, 2026',
+    note: 'The species tags follow the Spanish product information. HIPRAVIAR SHS has its own label. The U.S. import announcement identifies HIPRAVIAR TRT and RESPIVAC aMPV.',
+    sources: ['hipraShs', 'hipraShsLabel', 'hipra'],
   },
 ];
 

@@ -3,19 +3,22 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import {
-  evidence, records, sources, statusLabels,
+  records, sources, statusLabels,
   type SourceId, type VaccineRecord,
 } from './data';
+import { tabs, type View } from './dashboard-data';
+import {
+  BiosecurityPanel, ColdChainPanel, DiagnosticsPanel, DiseasePanel, DosingPanel,
+  EconomicPanel, EfficacyEvidence, OutbreakPanel, RegulatoryPanel,
+} from './tracker-panels';
+import { saveTextFile, useTrackerTools } from './tracker-tools';
+import { TrackerReport } from './tracker-report';
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-const tabs = [
-  { id: 'catalog', label: 'Catalog' },
-  { id: 'compare', label: 'Compare' },
-  { id: 'evidence', label: 'Evidence & guidance' },
-] as const;
-type View = (typeof tabs)[number]['id'];
 const selectionLimit = 4;
-const options = { query: '', subtype: '', species: '', status: '' };
+const options = { query: '', subtype: '', species: '', status: '', manufacturer: '' };
+const manufacturers = [...new Set(records.filter((record) => record.status === 'import' || record.status === 'reference')
+  .map((record) => record.manufacturer))].sort();
 
 function subscribeToHash(onChange: () => void) {
   window.addEventListener('hashchange', onChange);
@@ -24,7 +27,7 @@ function subscribeToHash(onChange: () => void) {
 
 function currentView(): View {
   const hash = window.location.hash.slice(1);
-  return tabs.find((tab) => tab.id === hash)?.id ?? 'catalog';
+  return hash === 'evidence' ? 'regulatory' : tabs.find((tab) => tab.id === hash)?.id ?? 'catalog';
 }
 
 function focusSection(event: MouseEvent<HTMLAnchorElement>) {
@@ -66,12 +69,7 @@ function downloadCsv(visibleRecords: VaccineRecord[]) {
     ]),
   ];
   const csv = rows.map((row) => row.map((field) => `"${field.replaceAll('"', '""')}"`).join(',')).join('\r\n');
-  const url = URL.createObjectURL(new Blob(['\uFEFF', csv, '\r\n'], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'ampv-vaccine-records.csv';
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveTextFile('\uFEFF' + csv + '\r\n', 'ampv-vaccine-records.csv', 'text/csv;charset=utf-8');
 }
 
 function Comparison({ selected }: { selected: VaccineRecord[] }) {
@@ -111,12 +109,19 @@ function Comparison({ selected }: { selected: VaccineRecord[] }) {
 export default function Home() {
   const view = useSyncExternalStore(subscribeToHash, currentView, () => 'catalog' as const);
   const [filters, setFilters] = useState(options);
+  const [headerQuery, setHeaderQuery] = useState('');
   const [selection, setSelection] = useState<string[]>([]);
   const [detail, setDetail] = useState<VaccineRecord>();
   const dialog = useRef<HTMLDialogElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  const tools = useTrackerTools();
 
   useEffect(() => {
-    if (window.location.hash === `#${view}`) {
+    const activeLink = nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav.current && activeLink && window.matchMedia('(max-width: 760px)').matches) {
+      nav.current.scrollLeft += activeLink.getBoundingClientRect().left - nav.current.getBoundingClientRect().left - 6;
+    }
+    if (window.location.hash === `#${view}` || window.location.hash === '#evidence') {
       const heading = document.getElementById(`${view}-heading`);
       heading?.focus({ preventScroll: true });
       document.getElementById(view)?.scrollIntoView();
@@ -133,7 +138,8 @@ export default function Home() {
     return searchTerms.every((term) => searchable.includes(term)) &&
       (!filters.subtype || record.subtype === filters.subtype) &&
       (!filters.species || speciesLabel(record).includes(filters.species)) &&
-      (!filters.status || record.status === filters.status);
+      (!filters.status || record.status === filters.status) &&
+      (!filters.manufacturer || record.manufacturer === filters.manufacturer);
   });
   const selectedRecords = records.filter((record) => selection.includes(record.id));
   const filterActive = Object.values(filters).some(Boolean);
@@ -154,12 +160,25 @@ export default function Home() {
             <Image src={`${basePath}/assets/favicon.svg`} alt="" width={34} height={34} />
             <span>aMPV <strong>Tracker</strong></span>
           </a>
-          <a className="top-source" href="#sources" onClick={focusSection}>Sources <span aria-hidden="true">↘</span></a>
+          <form className="header-search" role="search" aria-label="Quick vaccine search" onSubmit={(event) => {
+            event.preventDefault();
+            setFilters({ ...options, query: headerQuery });
+            if (view === 'catalog') document.getElementById('catalog-heading')?.scrollIntoView();
+            else window.location.hash = 'catalog';
+          }}>
+            <input type="search" aria-label="Quick search vaccines" placeholder="Search vaccines, manufacturers, codes…"
+              value={headerQuery} onChange={(event) => setHeaderQuery(event.target.value)} />
+            <button type="submit" className="button outline">Search</button>
+          </form>
+          <div className="topbar-actions">
+            <a className="top-source" href="#sources" onClick={focusSection}>Sources <span aria-hidden="true">↘</span></a>
+            <TrackerReport records={visibleRecords} tools={tools} />
+          </div>
         </div>
       </header>
 
       <main className="shell dashboard" id="main" tabIndex={-1}>
-        <nav className="dashboard-nav" aria-label="Main navigation">
+        <nav ref={nav} className="dashboard-nav" aria-label="Main navigation">
           {tabs.map((tab) => <a key={tab.id} href={`#${tab.id}`} aria-current={view === tab.id ? 'page' : undefined}>
             {tab.label}{tab.id === 'compare' && selection.length > 0 && <span className="nav-count">{selection.length}</span>}
           </a>)}
@@ -180,7 +199,7 @@ export default function Home() {
             <section id="catalog" aria-labelledby="catalog-heading" hidden={view !== 'catalog'}>
               <div className="section-header">
                 <div>
-                  <h2 id="catalog-heading" tabIndex={-1}>Vaccine catalog</h2>
+                  <h2 id="catalog-heading" tabIndex={-1}>Vaccines &amp; Matrix</h2>
                   <p>Filter the records and select up to four to compare.</p>
                 </div>
                 <button className="button outline" type="button" disabled={!visibleRecords.length} onClick={() => downloadCsv(visibleRecords)}>
@@ -209,7 +228,13 @@ export default function Home() {
                   </label>
                   <label><span>U.S. status</span>
                     <select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })}>
-                      <option value="">All statuses</option><option value="import">Reported import</option><option value="licensed">USDA catalog</option><option value="experimental">Experimental</option>
+                      <option value="">All statuses</option><option value="import">Reported import</option><option value="licensed">USDA catalog</option><option value="experimental">Experimental</option><option value="reference">Overseas reference</option>
+                    </select>
+                  </label>
+                  <label><span>Manufacturer</span>
+                    <select value={filters.manufacturer} onChange={(event) => setFilters({ ...filters, manufacturer: event.target.value })}>
+                      <option value="">All manufacturers</option>
+                      {manufacturers.map((manufacturer) => <option key={manufacturer}>{manufacturer}</option>)}
                     </select>
                   </label>
                 </form>
@@ -228,11 +253,25 @@ export default function Home() {
                   </div>
                 </div>
 
+                {visibleRecords.length > 0 && <div className="vaccine-grid">
+                  {visibleRecords.map((record) => <article className="vaccine-card" key={record.id}>
+                    <p className="record-maker">{record.manufacturer}</p>
+                    <h3>{record.name}</h3>
+                    <div className="vaccine-badges"><SubtypeBadge record={record} /><StatusBadge record={record} /></div>
+                    <p>{record.formulation} · {speciesLabel(record)}</p>
+                    <div className="vaccine-actions">
+                      <label className="check-row"><input type="checkbox" checked={selection.includes(record.id)}
+                        disabled={!selection.includes(record.id) && selection.length === selectionLimit}
+                        aria-label={`Compare ${record.name}`} onChange={() => toggleSelection(record.id)} /> Compare</label>
+                      <button className="text-button" type="button" onClick={() => setDetail(record)} aria-label={`Read about ${record.name}`}>Details</button>
+                    </div>
+                  </article>)}
+                </div>}
                 {visibleRecords.length ? <div className="table-wrap">
                   <table className="catalog-table">
-                    <caption className="sr-only">Vaccine records and U.S. regulatory status</caption>
+                    <caption>Direct comparison matrix</caption>
                     <thead><tr>
-                      <th scope="col"><span className="sr-only">Select</span></th><th scope="col">Vaccine</th><th scope="col">Subtype</th><th scope="col">Species</th><th scope="col">U.S. status</th><th scope="col"><span className="sr-only">Details</span></th>
+                      <th scope="col"><span className="sr-only">Select</span></th><th scope="col">Vaccine</th><th scope="col">Subtype</th><th scope="col">Species / formulation</th><th scope="col">U.S. status</th><th scope="col"><span className="sr-only">Details</span></th>
                     </tr></thead>
                     <tbody>{visibleRecords.map((record) => {
                       const checked = selection.includes(record.id);
@@ -241,7 +280,7 @@ export default function Home() {
                           onChange={() => toggleSelection(record.id)} /></td>
                         <th scope="row"><span className="record-name">{record.name}</span><span className="record-maker">{record.manufacturer}</span></th>
                         <td><SubtypeBadge record={record} /></td>
-                        <td>{speciesLabel(record)}</td>
+                        <td>{speciesLabel(record)}<span className="record-maker">{record.formulation}</span></td>
                         <td><StatusBadge record={record} /></td>
                         <td><button className="icon-button" type="button" aria-label={`View ${record.name} details`} onClick={() => setDetail(record)}><span aria-hidden="true">›</span></button></td>
                       </tr>;
@@ -254,21 +293,22 @@ export default function Home() {
 
             <section id="compare" aria-labelledby="compare-heading" hidden={view !== 'compare'}>
               <div className="section-header">
-                <div><h2 id="compare-heading" tabIndex={-1}>Compare vaccines</h2><p>Review product characteristics and the sources behind each record.</p></div>
+                <div><h2 id="compare-heading" tabIndex={-1}>Compare Efficacy</h2><p>Review product characteristics and the sources behind each record.</p></div>
                 <a className="button outline" href="#catalog">Edit selection</a>
               </div>
               <div className="catalog-panel"><Comparison selected={selectedRecords} /></div>
+              <EfficacyEvidence />
             </section>
 
-            <section id="evidence" aria-labelledby="evidence-heading" hidden={view !== 'evidence'}>
-              <div className="section-header">
-                <div><h2 id="evidence-heading" tabIndex={-1}>Evidence &amp; guidance</h2><p>Research and official resources for interpreting the catalog.</p></div>
-              </div>
-              <div className="evidence-list">{evidence.map((entry) => <article className="evidence-card" key={entry.source}>
-                <p className="eyebrow">{entry.kind}</p><h3>{entry.title}</h3><p>{entry.description}</p>
-                <SourceLink id={entry.source} />
-              </article>)}</div>
-            </section>
+            <section id="dosing" aria-labelledby="dosing-heading" hidden={view !== 'dosing'}><DosingPanel tools={tools} /></section>
+            <section id="cold-chain" aria-labelledby="cold-chain-heading" hidden={view !== 'cold-chain'}><ColdChainPanel tools={tools} /></section>
+            <section id="diagnostics" aria-labelledby="diagnostics-heading" hidden={view !== 'diagnostics'}><DiagnosticsPanel /></section>
+            <section id="regulatory" aria-labelledby="regulatory-heading" hidden={view !== 'regulatory'}><RegulatoryPanel /></section>
+            <section id="disease" aria-labelledby="disease-heading" hidden={view !== 'disease'}><DiseasePanel /></section>
+            <section id="outbreaks" aria-labelledby="outbreaks-heading" hidden={view !== 'outbreaks'}><OutbreakPanel active={view === 'outbreaks'} /></section>
+            <section id="economics" aria-labelledby="economics-heading" hidden={view !== 'economics'}><EconomicPanel tools={tools} /></section>
+            <section id="biosecurity" aria-labelledby="biosecurity-heading" hidden={view !== 'biosecurity'}><BiosecurityPanel tools={tools} /></section>
+
           </div>
 
           <aside aria-label="Catalog context" className="sidebar">
